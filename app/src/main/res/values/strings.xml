@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">ViralClip AI</string>
+    <string name="tagline_studio">AI YouTube Viral Shorts Studio</string>
+    <string name="auth_headline">Turn One Video Into 30 Viral Shorts</string>
+    <string name="auth_subtitle">AI highlight detection, 9:16 vertical crop, Hindi &amp; English captions, and bulk MP4/ZIP export.</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_clips">Clips</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="label_youtube_url">YouTube Video URL</string>
+    <string name="hint_youtube_url">https://youtube.com/watch?v=...</string>
+    <string name="action_fetch_video">Fetch Info</string>
+    <string name="action_generate_clips">Generate Viral Clips</string>
+    <string name="action_attach_master">Attach Local Master Video (Optional)</string>
+    <string name="label_ownership_confirm">I own this video or have permission to clip and process it.</string>
+    <string name="disclaimer_engagement_score">AI engagement-potential score is estimated from hooks, pacing &amp; transcript. YouTube does not provide per-second like data.</string>
+    <string name="action_download_mp4">Download MP4</string>
+    <string name="action_download_selected">Export Selected</string>
+    <string name="action_download_zip">Download All ZIP</string>
+    <string name="action_retry_failed">Retry Failed</string>
+    <string name="action_select_all">Select All</string>
+    <string name="action_clear_selection">Clear</string>
+    <string name="action_preview">Preview</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_save_changes">Save Changes</string>
+    <string name="action_ai_optimize">AI Rewrite Hook &amp; Captions</string>
+    <string name="action_sign_out">Sign Out</string>
+</resources>

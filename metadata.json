@@ -1,0 +1,6 @@
+{
+  "name": "ViralClip AI",
+  "description": "AI-powered YouTube viral shorts clip maker that analyzes videos for high-engagement highlights, generates 20-30 vertical 9:16 Shorts with Hindi & English subtitles, and exports single MP4s or bulk ZIP bundles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

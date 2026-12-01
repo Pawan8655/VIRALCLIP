@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-viralcli-ad8c0260-0886-4c53-9d17-c4dd6b8fd25d</string>
+    <string name="recaptcha_site_key" translatable="false">6LebTDcuAAAAADdYGK6paMbwm1nDIoWKjXIf5nzw</string>
+</resources>

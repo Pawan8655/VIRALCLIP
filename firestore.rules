@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ENGLISH', 'HINDI', 'BILINGUAL'];
+    }
+
+    function isValidBgMusic(track) {
+      return track in ['NONE', 'LOFI_PULSE', 'EPIC_CINEMATIC', 'UPBEAT_VIRAL', 'TRAP_HYPE'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'STRONG_HOOK', 'INTERESTING', 'FUNNY', 'EMOTIONAL',
+        'SURPRISING', 'IMPORTANT_INFO', 'POWERFUL_DIALOGUE',
+        'HIGH_ENERGY', 'EDUCATIONAL'
+      ];
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidProject(data, userId) {
+      return data.userId == userId &&
+             data.youtubeUrl is string && data.youtubeUrl.size() >= 1 && data.youtubeUrl.size() <= 500 &&
+             data.youtubeVideoId is string && data.youtubeVideoId.size() >= 1 && data.youtubeVideoId.size() <= 32 &&
+             data.videoTitle is string && data.videoTitle.size() >= 1 && data.videoTitle.size() <= 200 &&
+             data.channelName is string && data.channelName.size() <= 120 &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 43200 &&
+             data.targetClipCount is int && data.targetClipCount >= 1 && data.targetClipCount <= 30 &&
+             data.clipDurationMode in ['15', '30', '45', '60', 'CUSTOM'] &&
+             data.customDurationSeconds is int && data.customDurationSeconds >= 5 && data.customDurationSeconds <= 180 &&
+             data.allowOverlap is bool &&
+             isValidLanguage(data.defaultLanguage) &&
+             data.brandWatermark is string && data.brandWatermark.size() <= 60 &&
+             data.status in ['ANALYZING', 'READY', 'FAILED'] &&
+             data.clipCount is int && data.clipCount >= 0 && data.clipCount <= 30 &&
+             data.avgEngagementScore is int && data.avgEngagementScore >= 0 && data.avgEngagementScore <= 100 &&
+             (!('localVideoUri' in data) || data.localVideoUri == null || (data.localVideoUri is string && data.localVideoUri.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClip(data, userId, projectId) {
+      return data.userId == userId &&
+             data.projectId == projectId &&
+             data.clipNumber is int && data.clipNumber >= 1 && data.clipNumber <= 30 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.hookText is string && data.hookText.size() <= 160 &&
+             isValidCategory(data.category) &&
+             data.startSeconds is int && data.startSeconds >= 0 && data.startSeconds <= 43200 &&
+             data.endSeconds is int && data.endSeconds > data.startSeconds && data.endSeconds <= 43200 &&
+             data.engagementScore is int && data.engagementScore >= 0 && data.engagementScore <= 100 &&
+             data.viralReason is string && data.viralReason.size() <= 300 &&
+             data.englishSubtitle is string && data.englishSubtitle.size() <= 800 &&
+             data.hindiSubtitle is string && data.hindiSubtitle.size() <= 800 &&
+             data.highlightWords is list && data.highlightWords.size() <= 12 &&
+             (data.highlightWords.size() == 0 || (data.highlightWords[0] is string && data.highlightWords[0].size() <= 40)) &&
+             isValidLanguage(data.subtitleLanguage) &&
+             data.autoCropVertical is bool &&
+             data.faceTracking is bool &&
+             data.autoZoom is bool &&
+             data.removeSilence is bool &&
+             data.keepOriginalAudio is bool &&
+             isValidBgMusic(data.bgMusicTrack) &&
+             data.watermarkText is string && data.watermarkText.size() <= 60 &&
+             data.watermarkPosition in ['TOP_LEFT', 'TOP_RIGHT', 'BOTTOM'] &&
+             data.selected is bool &&
+             data.exportStatus in ['IDLE', 'QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId == userId &&
+             data.exportFormat == 'MP4' &&
+             data.resolution in ['1080x1920', '720x1280'] &&
+             data.aspectRatio == '9:16' &&
+             data.videoCodec == 'H.264' &&
+             data.audioCodec == 'AAC' &&
+             data.fps in [30, 60] &&
+             data.defaultClipCount is int && data.defaultClipCount >= 20 && data.defaultClipCount <= 30 &&
+             data.defaultClipDurationSeconds is int && data.defaultClipDurationSeconds >= 10 && data.defaultClipDurationSeconds <= 90 &&
+             isValidLanguage(data.defaultSubtitleLanguage) &&
+             data.defaultWatermark is string && data.defaultWatermark.size() <= 60 &&
+             isValidBgMusic(data.defaultBgMusic) &&
+             data.autoFaceTracking is bool &&
+             data.autoRemoveSilence is bool &&
+             data.autoZoom is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'youtubeUrl', 'youtubeVideoId', 'videoTitle', 'channelName',
+                         'thumbnailUrl', 'durationSeconds', 'targetClipCount', 'clipDurationMode',
+                         'customDurationSeconds', 'allowOverlap', 'defaultLanguage', 'brandWatermark',
+                         'status', 'clipCount', 'avgEngagementScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'youtubeUrl', 'youtubeVideoId', 'videoTitle', 'channelName',
+                         'thumbnailUrl', 'durationSeconds', 'targetClipCount', 'clipDurationMode',
+                         'customDurationSeconds', 'allowOverlap', 'defaultLanguage', 'brandWatermark',
+                         'status', 'clipCount', 'avgEngagementScore', 'localVideoUri', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().youtubeUrl == existing().youtubeUrl &&
+                       incoming().youtubeVideoId == existing().youtubeVideoId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'videoTitle', 'channelName', 'thumbnailUrl', 'durationSeconds',
+                           'brandWatermark', 'status', 'clipCount', 'avgEngagementScore',
+                           'localVideoUri', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+
+      match /clips/{clipId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(clipId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(clipId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'projectId', 'clipNumber', 'title', 'hookText', 'category',
+                           'startSeconds', 'endSeconds', 'engagementScore', 'viralReason',
+                           'englishSubtitle', 'hindiSubtitle', 'highlightWords', 'subtitleLanguage',
+                           'autoCropVertical', 'faceTracking', 'autoZoom', 'removeSilence',
+                           'keepOriginalAudio', 'bgMusicTrack', 'watermarkText', 'watermarkPosition',
+                           'selected', 'exportStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'projectId', 'clipNumber', 'title', 'hookText', 'category',
+                           'startSeconds', 'endSeconds', 'engagementScore', 'viralReason',
+                           'englishSubtitle', 'hindiSubtitle', 'highlightWords', 'subtitleLanguage',
+                           'autoCropVertical', 'faceTracking', 'autoZoom', 'removeSilence',
+                           'keepOriginalAudio', 'bgMusicTrack', 'watermarkText', 'watermarkPosition',
+                           'selected', 'exportStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidClip(incoming(), userId, projectId) &&
+                         (
+                           exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)) ||
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(projectId))
+                         );
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(clipId) &&
+                         isValidClip(incoming(), userId, projectId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().clipNumber == existing().clipNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit clip metadata, trim, subtitles, or branding
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'hookText', 'category', 'startSeconds', 'endSeconds',
+                             'engagementScore', 'viralReason', 'englishSubtitle', 'hindiSubtitle',
+                             'highlightWords', 'subtitleLanguage', 'autoCropVertical', 'faceTracking',
+                             'autoZoom', 'removeSilence', 'keepOriginalAudio', 'bgMusicTrack',
+                             'watermarkText', 'watermarkPosition', 'updatedAt'
+                           ]) ||
+                           // Action: Toggle selection for bulk export
+                           incoming().diff(existing()).affectedKeys().hasOnly(['selected', 'updatedAt']) ||
+                           // Action: Update export status
+                           incoming().diff(existing()).affectedKeys().hasOnly(['exportStatus', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(clipId);
+      }
+    }
+
+    match /users/{userId}/settings/{settingsId} {
+      allow get: if isOwner(userId) && settingsId == 'preferences';
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       settingsId == 'preferences' &&
+                       incoming().keys().hasAll([
+                         'userId', 'exportFormat', 'resolution', 'aspectRatio', 'videoCodec',
+                         'audioCodec', 'fps', 'defaultClipCount', 'defaultClipDurationSeconds',
+                         'defaultSubtitleLanguage', 'defaultWatermark', 'defaultBgMusic',
+                         'autoFaceTracking', 'autoRemoveSilence', 'autoZoom', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'exportFormat', 'resolution', 'aspectRatio', 'videoCodec',
+                         'audioCodec', 'fps', 'defaultClipCount', 'defaultClipDurationSeconds',
+                         'defaultSubtitleLanguage', 'defaultWatermark', 'defaultBgMusic',
+                         'autoFaceTracking', 'autoRemoveSilence', 'autoZoom', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       settingsId == 'preferences' &&
+                       isValidSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'resolution', 'fps', 'defaultClipCount', 'defaultClipDurationSeconds',
+                         'defaultSubtitleLanguage', 'defaultWatermark', 'defaultBgMusic',
+                         'autoFaceTracking', 'autoRemoveSilence', 'autoZoom', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && settingsId == 'preferences';
+    }
+  }
+}

@@ -1,0 +1,385 @@
+{
+  "entities": {
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "A user-owned YouTube video clipping project with metadata, generation configuration, and summary metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching path userId."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Original authorized YouTube URL submitted by the user."
+        },
+        "youtubeVideoId": {
+          "type": "string",
+          "description": "Parsed 11-character YouTube video identifier or local source tag."
+        },
+        "videoTitle": {
+          "type": "string",
+          "description": "Fetched or user-provided title of the source video."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "YouTube channel or creator name."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Thumbnail image URL for the source video."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Total source video duration in seconds."
+        },
+        "targetClipCount": {
+          "type": "integer",
+          "description": "Requested number of short clips (20 to 30)."
+        },
+        "clipDurationMode": {
+          "type": "string",
+          "enum": ["15", "30", "45", "60", "CUSTOM"],
+          "description": "Target clip duration preset."
+        },
+        "customDurationSeconds": {
+          "type": "integer",
+          "description": "Target clip length in seconds when custom or preset is selected."
+        },
+        "allowOverlap": {
+          "type": "boolean",
+          "description": "Whether generated clips are permitted to overlap in time."
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "BILINGUAL"],
+          "description": "Default subtitle language mode for generated clips."
+        },
+        "brandWatermark": {
+          "type": "string",
+          "description": "Custom creator handle or watermark text applied to clips."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ANALYZING", "READY", "FAILED"],
+          "description": "Processing lifecycle status of the project."
+        },
+        "clipCount": {
+          "type": "integer",
+          "description": "Total number of clips generated for this project."
+        },
+        "avgEngagementScore": {
+          "type": "integer",
+          "description": "Average AI engagement-potential score across generated clips (0-100)."
+        },
+        "localVideoUri": {
+          "type": "string",
+          "description": "Optional device URI of an attached authorized master video file."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "youtubeUrl",
+        "youtubeVideoId",
+        "videoTitle",
+        "channelName",
+        "thumbnailUrl",
+        "durationSeconds",
+        "targetClipCount",
+        "clipDurationMode",
+        "customDurationSeconds",
+        "allowOverlap",
+        "defaultLanguage",
+        "brandWatermark",
+        "status",
+        "clipCount",
+        "avgEngagementScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ViralClip": {
+      "title": "ViralClip",
+      "description": "An AI-detected short video highlight with timestamps, engagement-potential score, Hindi/English captions, and editing controls.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching path userId."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent VideoProject document ID."
+        },
+        "clipNumber": {
+          "type": "integer",
+          "description": "1-based index of the clip within the batch (1..30)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short viral title for the clip."
+        },
+        "hookText": {
+          "type": "string",
+          "description": "Opening 2-second hook text overlay."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "STRONG_HOOK",
+            "INTERESTING",
+            "FUNNY",
+            "EMOTIONAL",
+            "SURPRISING",
+            "IMPORTANT_INFO",
+            "POWERFUL_DIALOGUE",
+            "HIGH_ENERGY",
+            "EDUCATIONAL"
+          ],
+          "description": "Primary highlight category identified by AI."
+        },
+        "startSeconds": {
+          "type": "integer",
+          "description": "Clip start timestamp in seconds."
+        },
+        "endSeconds": {
+          "type": "integer",
+          "description": "Clip end timestamp in seconds."
+        },
+        "engagementScore": {
+          "type": "integer",
+          "description": "AI estimated engagement-potential score from 0 to 100."
+        },
+        "viralReason": {
+          "type": "string",
+          "description": "Explanation of why this clip has high engagement potential."
+        },
+        "englishSubtitle": {
+          "type": "string",
+          "description": "English subtitle lines for the clip."
+        },
+        "hindiSubtitle": {
+          "type": "string",
+          "description": "Hindi (Devanagari) subtitle lines for the clip."
+        },
+        "highlightWords": {
+          "type": "array",
+          "description": "Up to 12 key impact words highlighted inside captions."
+        },
+        "subtitleLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "BILINGUAL"],
+          "description": "Active subtitle rendering language."
+        },
+        "autoCropVertical": {
+          "type": "boolean",
+          "description": "Enable automatic 9:16 vertical crop."
+        },
+        "faceTracking": {
+          "type": "boolean",
+          "description": "Enable dynamic face and speaker tracking."
+        },
+        "autoZoom": {
+          "type": "boolean",
+          "description": "Enable automatic dynamic punch-in zoom effects."
+        },
+        "removeSilence": {
+          "type": "boolean",
+          "description": "Enable silence removal pacing."
+        },
+        "keepOriginalAudio": {
+          "type": "boolean",
+          "description": "Retain original video audio track."
+        },
+        "bgMusicTrack": {
+          "type": "string",
+          "enum": ["NONE", "LOFI_PULSE", "EPIC_CINEMATIC", "UPBEAT_VIRAL", "TRAP_HYPE"],
+          "description": "Optional background music preset."
+        },
+        "watermarkText": {
+          "type": "string",
+          "description": "Custom branding or channel watermark overlay text."
+        },
+        "watermarkPosition": {
+          "type": "string",
+          "enum": ["TOP_LEFT", "TOP_RIGHT", "BOTTOM"],
+          "description": "Placement of watermark overlay."
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "Whether the clip is selected for bulk export."
+        },
+        "exportStatus": {
+          "type": "string",
+          "enum": ["IDLE", "QUEUED", "PROCESSING", "COMPLETED", "FAILED"],
+          "description": "Current batch export status of the clip."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "clipNumber",
+        "title",
+        "hookText",
+        "category",
+        "startSeconds",
+        "endSeconds",
+        "engagementScore",
+        "viralReason",
+        "englishSubtitle",
+        "hindiSubtitle",
+        "highlightWords",
+        "subtitleLanguage",
+        "autoCropVertical",
+        "faceTracking",
+        "autoZoom",
+        "removeSilence",
+        "keepOriginalAudio",
+        "bgMusicTrack",
+        "watermarkText",
+        "watermarkPosition",
+        "selected",
+        "exportStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioSettings": {
+      "title": "StudioSettings",
+      "description": "User export settings and default studio branding preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "exportFormat": {
+          "type": "string",
+          "enum": ["MP4"],
+          "description": "Container format for exported clips."
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["1080x1920", "720x1280"],
+          "description": "Vertical output resolution."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16"],
+          "description": "Output aspect ratio."
+        },
+        "videoCodec": {
+          "type": "string",
+          "enum": ["H.264"],
+          "description": "Output video codec."
+        },
+        "audioCodec": {
+          "type": "string",
+          "enum": ["AAC"],
+          "description": "Output audio codec."
+        },
+        "fps": {
+          "type": "integer",
+          "description": "Output frames per second (30 or 60)."
+        },
+        "defaultClipCount": {
+          "type": "integer",
+          "description": "Default batch clip count (20 to 30)."
+        },
+        "defaultClipDurationSeconds": {
+          "type": "integer",
+          "description": "Default clip duration in seconds (15 to 90)."
+        },
+        "defaultSubtitleLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "BILINGUAL"],
+          "description": "Default subtitle language mode."
+        },
+        "defaultWatermark": {
+          "type": "string",
+          "description": "Default creator watermark text."
+        },
+        "defaultBgMusic": {
+          "type": "string",
+          "enum": ["NONE", "LOFI_PULSE", "EPIC_CINEMATIC", "UPBEAT_VIRAL", "TRAP_HYPE"],
+          "description": "Default background music track."
+        },
+        "autoFaceTracking": {
+          "type": "boolean",
+          "description": "Default face tracking toggle."
+        },
+        "autoRemoveSilence": {
+          "type": "boolean",
+          "description": "Default silence removal toggle."
+        },
+        "autoZoom": {
+          "type": "boolean",
+          "description": "Default auto zoom toggle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "exportFormat",
+        "resolution",
+        "aspectRatio",
+        "videoCodec",
+        "audioCodec",
+        "fps",
+        "defaultClipCount",
+        "defaultClipDurationSeconds",
+        "defaultSubtitleLanguage",
+        "defaultWatermark",
+        "defaultBgMusic",
+        "autoFaceTracking",
+        "autoRemoveSilence",
+        "autoZoom",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User-scoped collection of YouTube video clipping projects and processing history."
+    },
+    "/users/{userId}/projects/{projectId}/clips/{clipId}": {
+      "schema": { "$ref": "#/entities/ViralClip" },
+      "description": "User-scoped subcollection of 20-30 generated short clips belonging to a VideoProject."
+    },
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/StudioSettings" },
+      "description": "User-scoped export settings and default studio preferences (document ID: preferences)."
+    }
+  }
+}
