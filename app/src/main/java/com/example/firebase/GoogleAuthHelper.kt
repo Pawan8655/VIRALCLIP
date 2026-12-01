@@ -2,12 +2,14 @@ package com.example.firebase
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -105,6 +107,12 @@ fun attemptAutoSignIn(
     }
 }
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
@@ -123,7 +131,7 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In configuration missing: include app/google-services.json when building the APK.")
         return
     }
-    val activity = context as? Activity
+    val activity = context.findActivity()
     if (activity == null) {
         onAuthError("Unable to launch sign-in from this context.")
         return
@@ -145,8 +153,21 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type received.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val msg = e.errorMessage?.toString().orEmpty()
+            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: $msg", e)
+            val isConfigOrReauthError = msg.contains("reauth", ignoreCase = true) ||
+                msg.contains("16", ignoreCase = true) ||
+                msg.contains("28444", ignoreCase = true) ||
+                msg.contains("developer", ignoreCase = true)
+            if (isConfigOrReauthError) {
+                onAuthError("Google Sign-In rejected ($msg). Make sure debug.keystore.base64 from AI Studio is in your GitHub repo so the APK SHA-1 matches Firebase.")
+            } else {
+                onAuthCancelled()
+            }
+        } catch (e: GetCredentialException) {
+            val msg = e.errorMessage?.toString() ?: e.localizedMessage ?: "Sign in failed."
+            Log.e("Auth", "Google Sign-In credential error (${e.type}): $msg", e)
+            onAuthError("Google Sign-In failed: $msg")
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
