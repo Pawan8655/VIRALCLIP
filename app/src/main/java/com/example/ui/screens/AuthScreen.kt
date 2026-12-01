@@ -68,17 +68,30 @@ import com.example.ui.theme.ViralCrimson
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    isFirebaseConfigured: Boolean = true
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    var isAutoSigningIn by remember { mutableStateOf(true) }
+    var isAutoSigningIn by remember { mutableStateOf(isFirebaseConfigured) }
     var isButtonLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember(isFirebaseConfigured) {
+        mutableStateOf(
+            if (isFirebaseConfigured) {
+                null
+            } else {
+                "Firebase config (app/google-services.json) was missing when this APK was built. Add app/google-services.json to your GitHub repo and rebuild, or export the APK directly from AI Studio."
+            }
+        )
+    }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isFirebaseConfigured) {
+        if (!isFirebaseConfigured) {
+            isAutoSigningIn = false
+            return@LaunchedEffect
+        }
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,

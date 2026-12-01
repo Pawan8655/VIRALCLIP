@@ -56,6 +56,7 @@ import com.example.data.model.UiState
 import com.example.data.model.ViralClip
 import com.example.data.repository.StudioRepository
 import com.example.firebase.authStateFlow
+import com.example.firebase.resolveFirebaseAuthOrNull
 import com.example.firebase.signOutUser
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ClipEditorScreen
@@ -67,9 +68,7 @@ import com.example.ui.theme.ObsidianBase
 import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ViralCrimson
 import com.example.ui.viewmodel.StudioViewModel
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 private enum class StudioTab(
@@ -85,8 +84,21 @@ private enum class StudioTab(
 }
 
 @Composable
-fun ViralClipApp(auth: FirebaseAuth = Firebase.auth) {
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+fun ViralClipApp(auth: FirebaseAuth? = null) {
+    val context = LocalContext.current
+    val resolvedAuth = remember(auth, context) {
+        auth ?: resolveFirebaseAuthOrNull(context)
+    }
+
+    if (resolvedAuth == null) {
+        AuthScreen(
+            onAuthSuccess = {},
+            isFirebaseConfigured = false
+        )
+        return
+    }
+
+    val currentUser by resolvedAuth.authStateFlow().collectAsStateWithLifecycle(initialValue = resolvedAuth.currentUser)
     val user = currentUser
 
     if (user == null) {
